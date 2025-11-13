@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARBITER-ESTONIA: Strategic Warning System</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --bg-secondary: #0a0a0a;
+            --surface: #141414;
+            --surface-elevated: #1a1a1a;
+            --border: #2a2a2a;
+            --border-bright: #3a3a3a;
+            --anduril-orange: #FF6B35;
+            --anduril-red: #D84315;
+            --tactical-blue: #00A8E8;
+            --green: #00ff41;
+            --yellow: #FFB800;
+            --red: #ff0033;
+            --white: #ffffff;
+            --gray: #808080;
+            --gray-dark: #4a4a4a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            background-image: 
+                linear-gradient(rgba(255, 107, 53, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 107, 53, 0.02) 1px, transparent 1px),
+                radial-gradient(circle at 20% 50%, rgba(255, 107, 53, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(216, 67, 21, 0.02) 0%, transparent 50%);
+            background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%;
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        .header {
+            height: 70px;
+            background: var(--surface);
+            border-bottom: 2px solid var(--anduril-orange);
+            box-shadow: 0 4px 20px rgba(255, 107, 53, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo::before {
+            content: '';
+            width: 32px;
+            height: 32px;
+            background: var(--anduril-orange);
+            clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+            animation: rotate-hex 20s linear infinite;
+        }
+
+        @keyframes rotate-hex {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-tab {
+            padding: 10px 24px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 0;
+            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+            color: var(--gray);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--white);
+            border-color: var(--anduril-orange);
+            background: rgba(255, 107, 53, 0.05);
+        }
+
+        .nav-tab.active {
+            background: var(--anduril-orange);
+            color: var(--bg);
+            border-color: var(--anduril-orange);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.4);
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 8px 16px;
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid var(--green);
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .view {
+            display: none;
+            padding: 90px 40px 40px;
+            min-height: 100vh;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .view-header {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--white);
+        }
+
+        .view-subtitle {
+            font-size: 13px;
+            color: var(--gray);
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            background: var(--anduril-orange);
+            border: none;
+            border-radius: 0;
+            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+            color: var(--bg);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn:hover {
+            background: var(--anduril-red);
+            box-shadow: 0 6px 20px rgba(216, 67, 21, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-bright);
+            color: var(--white);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-bright);
+            border-color: var(--anduril-orange);
+            box-shadow: 0 0 15px rgba(255, 107, 53, 0.2);
+        }
+
+        .btn-danger {
+            background: var(--red);
+        }
+
+        .btn-danger:hover {
+            background: #cc0029;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 10px;
+        }
+
+        /* VIEW 1: DOCTRINE MANAGEMENT */
+        .scenarios-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 1200px;
+        }
+
+        .scenario-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--border);
+            border-radius: 0;
+            padding: 24px;
+            transition: all 0.3s;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+        }
+
+        .scenario-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            background: var(--anduril-orange);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .scenario-card:hover {
+            border-left-color: var(--anduril-orange);
+            border-color: var(--border-bright);
+            background: var(--surface-elevated);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+            transform: translateX(4px);
+        }
+
+        .scenario-card:hover::before {
+            opacity: 1;
+        }
+
+        .scenario-card.critical {
+            border-left-color: var(--red);
+            background: rgba(255, 0, 51, 0.03);
+        }
+
+        .scenario-card.high {
+            border-left-color: var(--anduril-orange);
+            background: rgba(255, 107, 53, 0.03);
+        }
+
+        .scenario-card.medium {
+            border-left-color: var(--yellow);
+            background: rgba(255, 184, 0, 0.03);
+        }
+
+        .scenario-card.low {
+            border-left-color: var(--green);
+            background: rgba(0, 255, 65, 0.03);
+        }
+
+        .scenario-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .scenario-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 5px;
+        }
+
+        .scenario-meta {
+            font-size: 10px;
+            color: var(--gray);
+        }
+
+        .scenario-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .scenario-content {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--gray);
+            margin-bottom: 15px;
+        }
+
+        .scenario-indicators {
+            background: rgba(255, 107, 53, 0.05);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+            border-radius: 0;
+            padding: 14px;
+            margin-bottom: 15px;
+        }
+
+        .indicator-list {
+            font-size: 11px;
+            line-height: 1.8;
+            color: var(--white);
+        }
+
+        .indicator-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 5px;
+        }
+
+        .indicator-item::before {
+            content: "•";
+            margin-right: 8px;
+            color: var(--anduril-orange);
+        }
+
+        .scenario-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+        }
+
+        .threat-badge {
+            padding: 6px 14px;
+            border-radius: 0;
+            clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .threat-badge.critical {
+            background: var(--red);
+            color: var(--white);
+            box-shadow: 0 0 15px rgba(255, 0, 51, 0.5);
+        }
+
+        .threat-badge.high {
+            background: var(--anduril-orange);
+            color: var(--bg);
+            box-shadow: 0 0 15px rgba(255, 107, 53, 0.5);
+        }
+
+        .threat-badge.medium {
+            background: var(--yellow);
+            color: var(--bg);
+        }
+
+        .threat-badge.low {
+            background: var(--green);
+            color: var(--bg);
+        }
+
+        /* VIEW 2: SENSOR INPUT */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+        }
+
+        .sensor-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            padding: 24px;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+        }
+
+        .sensor-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 16px;
+            height: 16px;
+            background: var(--anduril-orange);
+            opacity: 0.3;
+        }
+
+        .sensor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sensor-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: var(--gray);
+        }
+
+        .user-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gray);
+            margin-bottom: 6px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--white);
+            font-family: 'SF Mono', 'Monaco', monospace;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--anduril-orange);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .update-timestamp {
+            font-size: 10px;
+            color: var(--gray);
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        .run-analysis-section {
+            background: linear-gradient(135deg, var(--surface), var(--surface-elevated));
+            border: 2px solid var(--anduril-orange);
+            border-radius: 0;
+            padding: 40px;
+            text-align: center;
+            margin-top: 30px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+            box-shadow: 0 10px 40px rgba(255, 107, 53, 0.2);
+        }
+
+        .run-analysis-btn {
+            padding: 18px 56px;
+            font-size: 13px;
+            background: var(--anduril-orange);
+            color: var(--bg);
+            border: none;
+            border-radius: 0;
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.4);
+        }
+
+        .run-analysis-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(255, 107, 53, 0.5);
+            background: var(--anduril-red);
+        }
+
+        .auto-refresh-toggle {
+            margin-top: 15px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* VIEW 3: COHERENCE ASSESSMENT */
+        .assessment-container {
+            max-width: 1200px;
+        }
+
+        .top-threat {
+            background: linear-gradient(135deg, var(--anduril-red), var(--red));
+            border: 2px solid var(--anduril-orange);
+            border-radius: 0;
+            padding: 40px;
+            margin-bottom: 30px;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 32px) 0, 100% 32px, 100% 100%, 32px 100%, 0 calc(100% - 32px));
+            box-shadow: 0 15px 50px rgba(255, 107, 53, 0.3);
+        }
+
+        .top-threat::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 32px;
+            height: 32px;
+            background: var(--anduril-orange);
+        }
+
+        .top-threat-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .top-threat-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .top-threat-coherence {
+            font-size: 48px;
+            font-weight: 700;
+            font-family: 'SF Mono', monospace;
+            margin-bottom: 15px;
+        }
+
+        .top-threat-recommendation {
+            font-size: 14px;
+            line-height: 1.6;
+            opacity: 0.95;
+        }
+
+        .ranking-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .ranking-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            color: var(--anduril-orange);
+        }
+
+        .ranking-item {
+            padding: 24px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--border);
+            border-radius: 0;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .ranking-item:hover {
+            background: var(--surface);
+            border-left-width: 6px;
+            transform: translateX(4px);
+        }
+
+        .ranking-item.rank-1 {
+            border-left-color: var(--red);
+            background: rgba(255, 0, 51, 0.05);
+        }
+
+        .ranking-item.rank-2 {
+            border-left-color: var(--anduril-orange);
+            background: rgba(255, 107, 53, 0.05);
+        }
+
+        .ranking-item.rank-3 {
+            border-left-color: var(--yellow);
+        }
+
+        .ranking-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .ranking-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .ranking-coherence {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'SF Mono', monospace;
+        }
+
+        .ranking-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .ranking-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--anduril-orange), var(--yellow));
+            transition: width 1s ease;
+            box-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+
+        .ranking-bar-fill.critical {
+            background: linear-gradient(90deg, var(--red), var(--anduril-orange));
+            box-shadow: 0 0 15px rgba(255, 0, 51, 0.6);
+        }
+
+        .ranking-indicators {
+            font-size: 11px;
+            line-height: 1.8;
+            color: var(--gray);
+        }
+
+        .indicator-match {
+            color: var(--green);
+        }
+
+        .indicator-missing {
+            color: var(--yellow);
+        }
+
+        .indicator-mismatch {
+            color: var(--red);
+        }
+
+        .missing-indicators-section {
+            background: rgba(255, 184, 0, 0.05);
+            border: 1px solid var(--yellow);
+            border-left: 4px solid var(--yellow);
+            border-radius: 0;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .missing-indicators-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--yellow);
+            margin-bottom: 12px;
+        }
+
+        .missing-indicators-list {
+            font-size: 11px;
+            line-height: 1.8;
+            color: var(--white);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top-color: var(--anduril-orange);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 20px;
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.3);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .sensor-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">ARBITER-ESTONIA</div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showView('doctrine')">DOCTRINE</button>
+            <button class="nav-tab" onclick="showView('sensors')">SENSORS</button>
+            <button class="nav-tab" onclick="showView('assessment')">ASSESSMENT</button>
+        </div>
+        <div class="system-status">
+            <div class="status-dot"></div>
+            <span id="status-text">READY</span>
+        </div>
+    </div>
+
+    <!-- VIEW 1: DOCTRINE MANAGEMENT -->
+    <div id="view-doctrine" class="view active">
+        <div class="view-header">Estonian Threat Doctrine</div>
+        <div class="view-subtitle">Scenarios that ARBITER evaluates against current intelligence</div>
+
+        <button class="btn" onclick="addScenario()" style="margin-bottom: 20px;">+ Add New Scenario</button>
+
+        <div class="scenarios-list" id="scenariosList"></div>
+    </div>
+
+    <!-- VIEW 2: SENSOR INPUT -->
+    <div id="view-sensors" class="view">
+        <div class="view-header">Current Operational Picture</div>
+        <div class="view-subtitle">Multi-source intelligence input for ARBITER analysis</div>
+
+        <div class="sensor-grid">
+            <!-- SIGINT -->
+            <div class="sensor-section">
+                <div class="sensor-header">
+                    <div class="sensor-title">SIGINT</div>
+                    <div class="user-badge">
+                        <div class="user-dot"></div>
+                        CPT Rebane
+                    </div>
+                </div>
+                <form id="sigint-form">
+                    <div class="form-group">
+                        <label class="form-label">Source Unit</label>
+                        <input type="text" class="form-input" id="sigint-unit" value="Russian 6th Army Communications">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Radio Traffic Change</label>
+                        <input type="text" class="form-input" id="sigint-traffic" value="+40%">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Active Battalion Frequencies</label>
+                        <input type="number" class="form-input" id="sigint-frequencies" value="12">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Pattern Type</label>
+                        <select class="form-select" id="sigint-pattern">
+                            <option>Routine operations</option>
+                            <option selected>Pre-attack coordination</option>
+                            <option>Exercise communications</option>
+                            <option>Administrative traffic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confidence Level</label>
+                        <select class="form-select" id="sigint-confidence">
+                            <option>Low</option>
+                            <option>Medium</option>
+                            <option selected>High</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-textarea" id="sigint-notes">Multiple battalion-level frequencies active simultaneously. Unusual for peacetime operations.</textarea>
+                    </div>
+                    <button type="button" class="btn btn-small" onclick="updateSensor('sigint')">Update</button>
+                    <div class="update-timestamp">Last updated: 2 min ago</div>
+                </form>
+            </div>
+
+            <!-- MILINT -->
+            <div class="sensor-section">
+                <div class="sensor-header">
+                    <div class="sensor-title">MILINT</div>
+                    <div class="user-badge">
+                        <div class="user-dot"></div>
+                        MAJ Kask
+                    </div>
+                </div>
+                <form id="milint-form">
+                    <div class="form-group">
+                        <label class="form-label">Russian Unit</label>
+                        <input type="text" class="form-input" id="milint-unit" value="6th Combined Arms Army">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tanks Observed</label>
+                        <input type="number" class="form-input" id="milint-tanks" value="120">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">APCs Observed</label>
+                        <input type="number" class="form-input" id="milint-apcs" value="200">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Artillery Units</label>
+                        <input type="number" class="form-input" id="milint-artillery" value="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Distance from Border (km)</label>
+                        <input type="number" class="form-input" id="milint-distance" value="80">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Movement Direction</label>
+                        <select class="form-select" id="milint-direction">
+                            <option>Away from border</option>
+                            <option>Lateral movement</option>
+                            <option selected>Toward Estonia</option>
+                            <option>Stationary</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Exercise Announced</label>
+                        <select class="form-select" id="milint-exercise">
+                            <option selected>No</option>
+                            <option>Yes</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-small" onclick="updateSensor('milint')">Update</button>
+                    <div class="update-timestamp">Last updated: 15 min ago</div>
+                </form>
+            </div>
+
+            <!-- CYBER -->
+            <div class="sensor-section">
+                <div class="sensor-header">
+                    <div class="sensor-title">CYBER</div>
+                    <div class="user-badge">
+                        <div class="user-dot"></div>
+                        Cyber Defense Command
+                    </div>
+                </div>
+                <form id="cyber-form">
+                    <div class="form-group">
+                        <label class="form-label">Primary Target</label>
+                        <select class="form-select" id="cyber-target">
+                            <option>Government networks</option>
+                            <option selected>Power grid SCADA</option>
+                            <option>Telecommunications</option>
+                            <option>Financial systems</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Attack Type</label>
+                        <select class="form-select" id="cyber-type">
+                            <option selected>Reconnaissance</option>
+                            <option>Disruption attempt</option>
+                            <option>Data exfiltration</option>
+                            <option>Destructive attack</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Attribution</label>
+                        <select class="form-select" id="cyber-attribution">
+                            <option selected>APT28 / GRU</option>
+                            <option>APT29 / SVR</option>
+                            <option>Sandworm / GRU</option>
+                            <option>Unknown</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Intensity vs Baseline</label>
+                        <input type="text" class="form-input" id="cyber-intensity" value="3x">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Systems Affected</label>
+                        <input type="text" class="form-input" id="cyber-systems" value="Narva distribution">
+                    </div>
+                    <button type="button" class="btn btn-small" onclick="updateSensor('cyber')">Update</button>
+                    <div class="update-timestamp">Last updated: 5 min ago</div>
+                </form>
+            </div>
+
+            <!-- AIR ACTIVITY -->
+            <div class="sensor-section">
+                <div class="sensor-header">
+                    <div class="sensor-title">AIR ACTIVITY</div>
+                    <div class="user-badge">
+                        <div class="user-dot"></div>
+                        Air Defense Command
+                    </div>
+                </div>
+                <form id="air-form">
+                    <div class="form-group">
+                        <label class="form-label">Russian Aircraft Detected</label>
+                        <input type="number" class="form-input" id="air-count" value="8">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Within 50km of Border</label>
+                        <input type="number" class="form-input" id="air-close" value="8">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Aircraft Type</label>
+                        <select class="form-select" id="air-type">
+                            <option>Fighter aircraft</option>
+                            <option selected>Mixed (fighters + bombers)</option>
+                            <option>Transport aircraft</option>
+                            <option>Reconnaissance</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Pattern</label>
+                        <select class="form-select" id="air-pattern">
+                            <option>Random</option>
+                            <option selected>Coordinated formation</option>
+                            <option>Training exercise</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Duration (hours)</label>
+                        <input type="number" class="form-input" id="air-duration" value="72">
+                    </div>
+                    <button type="button" class="btn btn-small" onclick="updateSensor('air')">Update</button>
+                    <div class="update-timestamp">Last updated: 45 min ago</div>
+                </form>
+            </div>
+        </div>
+
+        <div class="run-analysis-section">
+            <h3 style="margin-bottom: 15px; font-size: 18px;">Ready to Analyze</h3>
+            <p style="margin-bottom: 20px; font-size: 12px; opacity: 0.9;">ARBITER will compute semantic coherence across all sensor inputs</p>
+            <button class="run-analysis-btn" onclick="runAnalysis()">RUN ARBITER ANALYSIS</button>
+            <div class="auto-refresh-toggle">
+                <input type="checkbox" id="auto-refresh" checked>
+                <label for="auto-refresh">Auto-refresh every 2 minutes</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: COHERENCE ASSESSMENT -->
+    <div id="view-assessment" class="view">
+        <div class="view-header">ARBITER Threat Coherence Analysis</div>
+        <div class="view-subtitle">Based on current sensor inputs and Estonian threat doctrine</div>
+
+        <div id="assessment-content" class="assessment-container">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>No analysis run yet. Please input sensor data and run ARBITER analysis.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA MODELS
+        const scenarios = [
+            {
+                id: 1,
+                name: "IMMINENT ATTACK (48-96 HOURS)",
+                level: "critical",
+                timeline: "Attack within 48-96 hours",
+                description: "Final preparations for assault on Estonia. Russia will attempt to achieve tactical surprise through rapid escalation from exercises to combat operations.",
+                indicators: [
+                    "Radio traffic spike (+30-50%) after brief silence",
+                    "Cyber attacks on critical infrastructure (3x+)",
+                    "Troop movements to attack assembly areas",
+                    "Command post activation and forward deployment",
+                    "Logistics surge (fuel, ammunition)",
+                    "Family evacuations from border regions",
+                    "Media preparation (false narratives)",
+                    "Air defense systems activated"
+                ],
+                precedents: [
+                    "Ukraine 2022: 48-72 hour warning after 3 months",
+                    "Georgia 2008: 5-day warning, similar pattern"
+                ],
+                lastEdited: "10 Jan 2025 by COL Tamm"
+            },
+            {
+                id: 2,
+                name: "PRE-POSITIONING (30-90 DAYS)",
+                level: "high",
+                timeline: "Attack within 30-90 days",
+                description: "Gradual military buildup disguised as exercises. Russia preparing logistics, pre-positioning forces, and conducting reconnaissance for future operations.",
+                indicators: [
+                    "Increased exercise frequency near border",
+                    "Logistics buildup (fuel depots, medical facilities)",
+                    "Reconnaissance activity increase",
+                    "Cyber infrastructure mapping",
+                    "Command structure changes",
+                    "Reserve call-ups",
+                    "Equipment pre-positioning"
+                ],
+                precedents: [
+                    "Ukraine 2022: 3-month buildup phase",
+                    "Crimea 2014: 6-week preparation"
+                ],
+                lastEdited: "08 Jan 2025 by LTC Mets"
+            },
+            {
+                id: 3,
+                name: "RECONNAISSANCE IN FORCE",
+                level: "medium",
+                timeline: "Testing within 1-2 weeks",
+                description: "Limited military action to test Estonian and NATO response capabilities. Probing for weaknesses in air defense, cyber defenses, and command structures.",
+                indicators: [
+                    "Border incursions (air or ground)",
+                    "Cyber probing attacks",
+                    "Electronic warfare testing",
+                    "SIGINT collection surge",
+                    "Diplomatic provocations"
+                ],
+                precedents: [
+                    "Baltic air space violations 2014-2023",
+                    "Georgia border incidents 2007-2008"
+                ],
+                lastEdited: "05 Jan 2025 by MAJ Kask"
+            },
+            {
+                id: 4,
+                name: "INTIMIDATION / SIGNALING",
+                level: "low",
+                timeline: "Ongoing political pressure",
+                description: "Military activity designed to intimidate Estonia and signal Russian resolve. No immediate military action intended, but maintaining pressure and demonstrating capability.",
+                indicators: [
+                    "Large-scale exercises near border",
+                    "Increased military rhetoric",
+                    "Strategic bomber flights",
+                    "Naval activity in Baltic Sea",
+                    "Diplomatic pressure"
+                ],
+                precedents: [
+                    "Zapad exercises 2017, 2021",
+                    "Post-NATO expansion posturing"
+                ],
+                lastEdited: "03 Jan 2025 by COL Tamm"
+            },
+            {
+                id: 5,
+                name: "ROUTINE EXERCISES",
+                level: "low",
+                timeline: "No immediate threat",
+                description: "Standard Russian military training activities. Regular exercises, unit rotations, and peacetime operations without hostile intent toward Estonia.",
+                indicators: [
+                    "Pre-announced exercises",
+                    "Normal training patterns",
+                    "Standard communications",
+                    "No logistics surge",
+                    "Diplomatic channels normal"
+                ],
+                precedents: [
+                    "Annual training cycles 2015-2023"
+                ],
+                lastEdited: "02 Jan 2025 by LTC Mets"
+            }
+        ];
+
+        let currentView = 'doctrine';
+        let sensorData = {};
+        let analysisResults = null;
+
+        // NAVIGATION
+        function showView(viewName) {
+            // Update tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update views
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById(`view-${viewName}`).classList.add('active');
+
+            currentView = viewName;
+        }
+
+        // VIEW 1: DOCTRINE MANAGEMENT
+        function renderScenarios() {
+            const container = document.getElementById('scenariosList');
+            container.innerHTML = scenarios.map(scenario => `
+                <div class="scenario-card ${scenario.level}">
+                    <div class="scenario-header">
+                        <div>
+                            <div class="scenario-title">${scenario.name}</div>
+                            <div class="scenario-meta">Last edited: ${scenario.lastEdited}</div>
+                        </div>
+                        <div class="scenario-actions">
+                            <button class="btn btn-small btn-secondary" onclick="editScenario(${scenario.id})">Edit</button>
+                            <button class="btn btn-small btn-secondary">History</button>
+                            <button class="btn btn-small btn-danger" onclick="deleteScenario(${scenario.id})">Delete</button>
+                        </div>
+                    </div>
+                    
+                    <div class="scenario-content">
+                        ${scenario.description}
+                    </div>
+
+                    <div class="scenario-indicators">
+                        <strong style="display: block; margin-bottom: 8px; color: var(--white);">INDICATORS:</strong>
+                        <div class="indicator-list">
+                            ${scenario.indicators.map(ind => `
+                                <div class="indicator-item">${ind}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    ${scenario.precedents ? `
+                        <div style="font-size: 11px; color: var(--gray); margin-bottom: 15px;">
+                            <strong style="color: var(--white);">HISTORICAL PRECEDENT:</strong><br>
+                            ${scenario.precedents.map(p => `• ${p}`).join('<br>')}
+                        </div>
+                    ` : ''}
+
+                    <div class="scenario-footer">
+                        <div>
+                            <strong style="font-size: 10px; color: var(--gray);">TIMELINE:</strong>
+                            <div style="font-size: 12px; margin-top: 4px;">${scenario.timeline}</div>
+                        </div>
+                        <div class="threat-badge ${scenario.level}">
+                            ${scenario.level.toUpperCase()}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addScenario() {
+            alert('Add scenario functionality would open a form to create new threat scenarios');
+        }
+
+        function editScenario(id) {
+            alert(`Edit scenario ${id} - would open form with current values`);
+        }
+
+        function deleteScenario(id) {
+            if (confirm('Are you sure you want to delete this scenario?')) {
+                alert(`Scenario ${id} deleted`);
+            }
+        }
+
+        // VIEW 2: SENSOR INPUT
+        function updateSensor(sensorType) {
+            alert(`${sensorType.toUpperCase()} data updated and saved`);
+        }
+
+        function collectSensorData() {
+            return {
+                sigint: {
+                    unit: document.getElementById('sigint-unit').value,
+                    traffic_change: document.getElementById('sigint-traffic').value,
+                    frequencies: document.getElementById('sigint-frequencies').value,
+                    pattern: document.getElementById('sigint-pattern').value,
+                    confidence: document.getElementById('sigint-confidence').value,
+                    notes: document.getElementById('sigint-notes').value
+                },
+                milint: {
+                    unit: document.getElementById('milint-unit').value,
+                    tanks: document.getElementById('milint-tanks').value,
+                    apcs: document.getElementById('milint-apcs').value,
+                    artillery: document.getElementById('milint-artillery').value,
+                    distance: document.getElementById('milint-distance').value,
+                    direction: document.getElementById('milint-direction').value,
+                    exercise: document.getElementById('milint-exercise').value
+                },
+                cyber: {
+                    target: document.getElementById('cyber-target').value,
+                    type: document.getElementById('cyber-type').value,
+                    attribution: document.getElementById('cyber-attribution').value,
+                    intensity: document.getElementById('cyber-intensity').value,
+                    systems: document.getElementById('cyber-systems').value
+                },
+                air: {
+                    count: document.getElementById('air-count').value,
+                    close: document.getElementById('air-close').value,
+                    type: document.getElementById('air-type').value,
+                    pattern: document.getElementById('air-pattern').value,
+                    duration: document.getElementById('air-duration').value
+                }
+            };
+        }
+
+        // VIEW 3: ARBITER ANALYSIS
+        async function runAnalysis() {
+            document.getElementById('status-text').textContent = 'ANALYZING...';
+            
+            // Collect all sensor data
+            sensorData = collectSensorData();
+            
+            // Show loading in assessment view
+            showView('assessment');
+            document.querySelectorAll('.nav-tab')[2].classList.add('active');
+            
+            const assessmentContent = document.getElementById('assessment-content');
+            assessmentContent.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>ARBITER computing semantic coherence across threat hypotheses...</p>
+                </div>
+            `;
+
+            try {
+                // Prepare query for ARBITER
+                const query = buildARBITERQuery(sensorData, scenarios);
+                
+                console.log('Calling ARBITER API with query:', query);
+                
+                // Call ARBITER API
+                const response = await fetch('https://api.arbiter.traut.ai/v1/compare', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(query)
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.text();
+                    console.error('Error response body:', errorBody);
+                    throw new Error(`ARBITER API returned ${response.status}: ${response.statusText}. Body: ${errorBody}`);
+                }
+
+                const results = await response.json();
+                console.log('ARBITER API response:', results);
+                console.log('Response type:', typeof results, 'Is array:', Array.isArray(results));
+                console.log('Response keys:', Object.keys(results));
+                
+                // ARBITER API returns {top: [...], all: [...], query: "..."}
+                const candidates = results.top || results.all || results;
+                
+                console.log('Processing candidates:', candidates);
+                
+                analysisResults = processARBITERResults(candidates);
+                
+                renderAssessment(analysisResults);
+                document.getElementById('status-text').textContent = 'ANALYSIS COMPLETE';
+                
+            } catch (error) {
+                console.error('ARBITER analysis error:', error);
+                document.getElementById('status-text').textContent = 'API ERROR';
+                
+                // Show error message
+                const assessmentContent = document.getElementById('assessment-content');
+                assessmentContent.innerHTML = `
+                    <div style="padding: 40px; background: var(--surface); border: 1px solid var(--red); border-radius: 6px;">
+                        <h3 style="color: var(--red); margin-bottom: 20px;">ARBITER API ERROR</h3>
+                        <p style="margin-bottom: 20px; color: var(--white);">${error.message}</p>
+                        <p style="color: var(--gray); margin-bottom: 30px;">
+                            Check console for details. Verify API endpoint is running at: 
+                            <code style="color: var(--blue);">https://api.arbiter.traut.ai/v1/compare</code>
+                        </p>
+                        <button class="btn btn-secondary btn-small" onclick="useDemoMode()">USE DEMO MODE INSTEAD</button>
+                    </div>
+                `;
+            }
+        }
+
+        function buildARBITERQuery(sensors, scenarios) {
+            // Build semantic query for ARBITER
+            const situation = `
+Current intelligence assessment:
+
+SIGINT: ${sensors.sigint.unit} showing ${sensors.sigint.traffic_change} radio traffic increase. 
+${sensors.sigint.frequencies} battalion frequencies active. Pattern: ${sensors.sigint.pattern}. 
+Confidence: ${sensors.sigint.confidence}. ${sensors.sigint.notes}
+
+MILINT: ${sensors.milint.unit} observed with ${sensors.milint.tanks} tanks, ${sensors.milint.apcs} APCs, 
+${sensors.milint.artillery} artillery units. Located ${sensors.milint.distance}km from border, 
+moving ${sensors.milint.direction}. Exercise announced: ${sensors.milint.exercise}.
+
+CYBER: Attacks targeting ${sensors.cyber.target}. Type: ${sensors.cyber.type}. 
+Attribution: ${sensors.cyber.attribution}. Intensity ${sensors.cyber.intensity} above baseline. 
+Systems affected: ${sensors.cyber.systems}.
+
+AIR: ${sensors.air.count} Russian aircraft detected, ${sensors.air.close} within 50km of border. 
+Type: ${sensors.air.type}. Pattern: ${sensors.air.pattern}. Duration: ${sensors.air.duration} hours.
+
+Objective: Determine which threat scenario has highest semantic coherence with observed indicators.
+            `.trim();
+
+            return {
+                query: situation,
+                candidates: scenarios.map(s => 
+                    `${s.name}: ${s.description} Timeline: ${s.timeline}. Key indicators: ${s.indicators.join('; ')}`
+                ),
+                use_freq: true,
+                top_k: scenarios.length
+            };
+        }
+
+        function processARBITERResults(arbiterResponse) {
+            // Process ARBITER coherence scores
+            console.log('processARBITERResults input:', arbiterResponse);
+            
+            if (!Array.isArray(arbiterResponse)) {
+                console.error('Expected array, got:', typeof arbiterResponse, arbiterResponse);
+                throw new Error('ARBITER API did not return an array. Check console for response structure.');
+            }
+            
+            // ARBITER API returns array with {text: "...", score: 0.xxx}
+            // Match back to scenarios by finding which scenario name is in the text
+            return arbiterResponse.map((candidate, index) => {
+                const matchedScenario = scenarios.find(s => candidate.text.startsWith(s.name));
+                
+                return {
+                    scenario: matchedScenario || scenarios[index], // fallback to index if no match
+                    coherence: candidate.score,
+                    rank: index + 1
+                };
+            });
+        }
+
+        function generateMockResults() {
+            // Mock results for demo (when ARBITER API unavailable)
+            return [
+                { scenario: scenarios[0], coherence: 0.8247, rank: 1 },
+                { scenario: scenarios[2], coherence: 0.7231, rank: 2 },
+                { scenario: scenarios[1], coherence: 0.6543, rank: 3 },
+                { scenario: scenarios[3], coherence: 0.5127, rank: 4 },
+                { scenario: scenarios[4], coherence: 0.3894, rank: 5 }
+            ];
+        }
+
+        function useDemoMode() {
+            document.getElementById('status-text').textContent = 'DEMO MODE';
+            analysisResults = generateMockResults();
+            renderAssessment(analysisResults);
+        }
+
+        function renderAssessment(results) {
+            const top = results[0];
+            const container = document.getElementById('assessment-content');
+            
+            container.innerHTML = `
+                <div class="top-threat">
+                    <div class="top-threat-label">HIGHEST COHERENCE SCENARIO</div>
+                    <div class="top-threat-title">${top.scenario.name}</div>
+                    <div class="top-threat-coherence">${top.coherence.toFixed(4)}</div>
+                    <div class="top-threat-recommendation">
+                        <strong>CONFIDENCE: HIGH</strong><br>
+                        Semantic coherence analysis indicates this threat hypothesis has ${(top.coherence * 100).toFixed(1)}% 
+                        geometric alignment across all sensor inputs.<br><br>
+                        <strong>Recommended Alert Level: ${top.scenario.level === 'critical' ? 'RED' : 'ORANGE'}</strong>
+                    </div>
+                </div>
+
+                <div class="ranking-section">
+                    <div class="ranking-title">SCENARIO COHERENCE RANKING</div>
+                    ${results.map((result, index) => renderRankingItem(result, index + 1)).join('')}
+                </div>
+
+                <div class="missing-indicators-section">
+                    <div class="missing-indicators-title">⚠️ MISSING INDICATORS (would increase confidence)</div>
+                    <div class="missing-indicators-list">
+                        • Command post forward deployment<br>
+                        • Air defense system activation<br>
+                        • Media narrative preparation<br>
+                        • Family evacuations from border areas
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn">VIEW DETAILED REASONING</button>
+                    <button class="btn btn-secondary">EXPORT REPORT</button>
+                    <button class="btn btn-danger">ALERT STAFF</button>
+                </div>
+            `;
+        }
+
+        function renderRankingItem(result, rank) {
+            const coherencePercent = result.coherence * 100;
+            
+            return `
+                <div class="ranking-item rank-${rank}">
+                    <div class="ranking-header">
+                        <div>
+                            <span style="color: var(--gray); font-size: 12px; margin-right: 10px;">${rank}.</span>
+                            <span class="ranking-name">${result.scenario.name}</span>
+                        </div>
+                        <div class="ranking-coherence">${result.coherence.toFixed(4)}</div>
+                    </div>
+                    <div class="ranking-bar">
+                        <div class="ranking-bar-fill ${rank === 1 ? 'critical' : ''}" 
+                             style="width: ${coherencePercent}%"></div>
+                    </div>
+                    <div class="ranking-indicators">
+                        ${generateIndicatorMatches(result, rank)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateIndicatorMatches(result, rank) {
+            // Simulate indicator matching based on coherence
+            if (rank === 1) {
+                return `
+                    <span class="indicator-match">✓ Radio traffic spike matches</span><br>
+                    <span class="indicator-match">✓ Cyber escalation matches</span><br>
+                    <span class="indicator-match">✓ Armor movements match</span><br>
+                    <span class="indicator-missing">⚠ Missing: Command post activation</span><br>
+                    <span class="indicator-missing">⚠ Missing: Media preparation</span><br>
+                    <strong>Timeline: ${result.scenario.timeline}</strong>
+                `;
+            } else if (rank === 2) {
+                return `
+                    <span class="indicator-match">✓ Cyber activity matches</span><br>
+                    <span class="indicator-match">✓ Air reconnaissance matches</span><br>
+                    <span class="indicator-mismatch">✗ Scale exceeds reconnaissance pattern</span><br>
+                    <strong>Timeline: ${result.scenario.timeline}</strong>
+                `;
+            } else {
+                return `
+                    <span class="indicator-missing">⚠ Partial indicator match</span><br>
+                    <span class="indicator-mismatch">✗ Several key indicators missing</span><br>
+                    <strong>Timeline: ${result.scenario.timeline}</strong>
+                `;
+            }
+        }
+
+        // INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            renderScenarios();
+            console.log('ARBITER-ESTONIA initialized');
+        });
+    </script>
+</body>
+</html>%             
